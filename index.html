@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор рисков утечки данных для региона (2026)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #f0f4f8;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .calculator {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            overflow: hidden;
+        }
+        .header {
+            background: #002b4e;
+            color: white;
+            padding: 28px 32px;
+        }
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-weight: 500;
+            font-size: 2rem;
+            letter-spacing: -0.02em;
+        }
+        .header p {
+            margin: 0;
+            opacity: 0.8;
+            font-size: 1.1rem;
+        }
+        .header .year {
+            display: inline-block;
+            background: #2f5e8a;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            margin-top: 12px;
+            font-weight: 500;
+        }
+        .main {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .input-panel {
+            flex: 2;
+            min-width: 380px;
+            padding: 32px;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+        }
+        .result-panel {
+            flex: 1.4;
+            min-width: 320px;
+            background: #f9fbfd;
+            padding: 32px;
+        }
+        .slider-group {
+            margin-bottom: 32px;
+        }
+        .slider-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+        .slider-group label span:first-child {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .info-icon {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            background: #cbd5e1;
+            color: #0f172a;
+            border-radius: 50%;
+            font-size: 12px;
+            text-align: center;
+            line-height: 18px;
+            cursor: help;
+            position: relative;
+        }
+        .info-icon:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: 0;
+            bottom: 130%;
+            background: #1e293b;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            width: 220px;
+            z-index: 100;
+            font-weight: normal;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+            pointer-events: none;
+        }
+        input[type=range] {
+            width: 100%;
+            margin: 10px 0;
+            -webkit-appearance: none;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            background: #002b4e;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 4px 6px -2px rgba(0,0,0,0.2);
+        }
+        .value-badge {
+            background: #eef2ff;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #002b4e;
+            font-size: 1.1rem;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid #e9edf2;
+        }
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+        .stat-label {
+            font-weight: 500;
+            color: #334155;
+        }
+        .stat-value {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 1.2rem;
+        }
+        .total-box {
+            background: #e2e8f0;
+            border-radius: 24px;
+            padding: 20px;
+            margin-top: 24px;
+            text-align: center;
+        }
+        .total-box .big-number {
+            font-size: 3.2rem;
+            font-weight: 700;
+            color: #002b4e;
+            line-height: 1.2;
+        }
+        .total-box .big-number span {
+            font-size: 1.2rem;
+            font-weight: 400;
+            color: #475569;
+        }
+        .risk-meter {
+            margin-top: 24px;
+            background: white;
+            border-radius: 20px;
+            padding: 16px;
+        }
+        .risk-bar {
+            height: 16px;
+            background: #e2e8f0;
+            border-radius: 40px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        .risk-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f97316, #dc2626);
+            transition: width 0.3s;
+        }
+        .btn-secondary {
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 40px;
+            padding: 8px 20px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 12px;
+        }
+        .btn-secondary:hover {
+            background: #f1f5f9;
+        }
+        .footnote {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 24px;
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 16px;
+        }
+        .highlight {
+            background: #dbeafe;
+            padding: 12px 16px;
+            border-radius: 18px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <div class="header">
+        <h1>🛡️ Калькулятор рисков утечки данных</h1>
+        <p>Региональные информационные системы · Рыночные цены 2026</p>
+        <span class="year">📅 Основано на 420-ФЗ, ставках ЦБ и аналитике F6, Kaspersky 2026</span>
+    </div>
+    <div class="main">
+        <!-- Левая панель: ввод -->
+        <div class="input-panel">
+            <div class="slider-group">
+                <label>
+                    <span>📁 Записей утекло (чувствительные данные) <span class="info-icon" data-tooltip="Паспорт, СНИЛС, полис, диагноз, фото — спецкатегории + биометрия">ⓘ</span></span>
+                    <span class="value-badge" id="recordsValue">200 000</span>
+                </label>
+                <input type="range" id="recordsSlider" min="1000" max="1000000" step="1000" value="200000">
+                <div style="display: flex; justify-content: space-between; color: #64748b;">
+                    <span>1 тыс.</span><span>500 тыс.</span><span>1 млн</span>
+                </div>
+            </div>
+
+            <div class="slider-group">
+                <label>
+                    <span>💰 Планируемые заимствования (млрд руб.) <span class="info-icon" data-tooltip="Сумма кредитов / облигаций, которые регион возьмёт в этом году">ⓘ</span></span>
+                    <span class="value-badge" id="debtValue">5.0</span>
+                </label>
+                <input type="range" id="debtSlider" min="0" max="20" step="0.1" value="5.0">
+                <div style="display: flex; justify-content: space-between;">0 млрд · 10 млрд · 20 млрд</div>
+            </div>
+
+            <div class="slider-group">
+                <label>
+                    <span>⚖️ Вероятность успешной атаки в году <span class="info-icon" data-tooltip="Оценка угрозы: 13 про‑государственных групп активно атакуют госсектор">ⓘ</span></span>
+                    <span class="value-badge" id="probValue">30%</span>
+                </label>
+                <input type="range" id="probSlider" min="5" max="70" step="1" value="30">
+                <div style="display: flex; justify-content: space-between;">5% · 35% · 70%</div>
+            </div>
+
+            <div class="slider-group">
+                <label>
+                    <span>🕒 Несвоевременное уведомление РКН <span class="info-icon" data-tooltip="Нарушение 24‑часового срока (фикс. штраф 3 млн по ч.11 ст.13.11)">ⓘ</span></span>
+                </label>
+                <div style="display: flex; gap: 24px; margin-top: 8px;">
+                    <label style="display: flex; align-items: center; gap: 6px;">
+                        <input type="radio" name="rknDelay" value="yes" checked> Да, опоздали
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 6px;">
+                        <input type="radio" name="rknDelay" value="no"> Нет, успели
+                    </label>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                <div style="flex:1; min-width:130px">
+                    <label style="font-weight:600; font-size:0.9rem;">🩺 Мед. данные?</label>
+                    <select id="medicalSelect" style="width:100%; padding:10px; border-radius:40px; border:1px solid #cbd5e1; background:white; font-weight:500;">
+                        <option value="yes" selected>Да (спецкатегория)</option>
+                        <option value="no">Нет (обычные ПД)</option>
+                    </select>
+                </div>
+                <div style="flex:1; min-width:130px">
+                    <label style="font-weight:600; font-size:0.9rem;">📸 Биометрия (фото)?</label>
+                    <select id="bioSelect" style="width:100%; padding:10px; border-radius:40px; border:1px solid #cbd5e1; background:white; font-weight:500;">
+                        <option value="yes" selected>Да, присутствует</option>
+                        <option value="no">Нет</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-secondary" id="resetDefaults" style="width:100%;">↻ Сбросить к сценарию «Медицина, 200 тыс.»</button>
+
+            <div class="footnote">
+                * Штрафы по 420-ФЗ (ред. 2025-2026): спецкатегории 10–15 млн, биометрия до 20 млн, оборотный до 3% бюджета. Рыночные цены на форензику / кол‑центры / удорожание долга на основе исследований ФРБ Чикаго +6 б.п.
+            </div>
+        </div>
+
+        <!-- Правая панель: результаты -->
+        <div class="result-panel">
+            <h2 style="margin-top: 0; font-weight: 500; color: #1e293b;">📊 Оценка ущерба (2026)</h2>
+
+            <div class="stat-row">
+                <span class="stat-label">🧾 Штрафы (адм.)</span>
+                <span class="stat-value" id="fineAmount">38.0 млн ₽</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">🔍 Расследование + защита</span>
+                <span class="stat-value" id="forensicAmount">6.4 млн ₽</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">📢 Оповещение / кол‑центр</span>
+                <span class="stat-value" id="notifAmount">1.5 млн ₽</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">⚖️ Компенсации (иски)</span>
+                <span class="stat-value" id="claimsAmount">0.5 млн ₽</span>
+            </div>
+            <div class="stat-row" style="border-bottom: 2px solid #cbd5e1;">
+                <span class="stat-label">💰 Удорожание долга (1 год)</span>
+                <span class="stat-value" id="debtCostAmount">3.5 млн ₽</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">👥 Потеря эффективности</span>
+                <span class="stat-value" id="efficiencyAmount">2.0 млн ₽</span>
+            </div>
+
+            <div class="total-box">
+                <div style="color: #475569;">💰 СОВОКУПНЫЙ ЭФФЕКТ (год)</div>
+                <div class="big-number" id="totalImpact">52.4 <span>млн ₽</span></div>
+                <div style="font-size:0.9rem;">прямые + скрытые потери</div>
+            </div>
+
+            <div class="risk-meter">
+                <div style="display: flex; justify-content: space-between;">
+                    <span>⚠️ Ожидаемый годовой риск (с учётом вероятности)</span>
+                    <span style="font-weight:800;" id="riskValue">15.7 млн ₽</span>
+                </div>
+                <div class="risk-bar">
+                    <div class="risk-fill" id="riskBar" style="width: 30%;"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: #64748b; font-size:0.9rem;">
+                    <span>Низкий</span><span>Средний</span><span>Высокий</span>
+                </div>
+            </div>
+
+            <div class="highlight" id="contextMessage">
+                🏥 Утечка медицинских данных + биометрия. Штрафы: 15+20+3 млн. Удорожание долга ~3.5 млн/год.
+            </div>
+            <p style="font-size:0.8rem; color:#475569; margin:16px 0 0 0;">
+                *Риск = совокупный эффект × вероятность / 100. Калькулятор моделирует средние рыночные цены 2026.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // --- ссылки на DOM ---
+        const recordsSlider = document.getElementById('recordsSlider');
+        const recordsSpan = document.getElementById('recordsValue');
+        const debtSlider = document.getElementById('debtSlider');
+        const debtSpan = document.getElementById('debtValue');
+        const probSlider = document.getElementById('probSlider');
+        const probSpan = document.getElementById('probValue');
+
+        const medicalSelect = document.getElementById('medicalSelect');
+        const bioSelect = document.getElementById('bioSelect');
+        const rknRadios = document.getElementsByName('rknDelay');
+
+        // поля результатов
+        const fineEl = document.getElementById('fineAmount');
+        const forensicEl = document.getElementById('forensicAmount');
+        const notifEl = document.getElementById('notifAmount');
+        const claimsEl = document.getElementById('claimsAmount');
+        const debtCostEl = document.getElementById('debtCostAmount');
+        const efficiencyEl = document.getElementById('efficiencyAmount');
+        const totalImpactEl = document.getElementById('totalImpact');
+        const riskValueEl = document.getElementById('riskValue');
+        const riskBarEl = document.getElementById('riskBar');
+        const contextMsg = document.getElementById('contextMessage');
+
+        const resetBtn = document.getElementById('resetDefaults');
+
+        // вспомогательная функция форматирования млн
+        function formatMoney(millions) {
+            return millions.toFixed(1) + ' млн ₽';
+        }
+
+        // основная функция пересчёта
+        function recalculate() {
+            // считываем значения
+            let records = parseInt(recordsSlider.value, 10);
+            let debtBillion = parseFloat(debtSlider.value);       // млрд руб
+            let prob = parseInt(probSlider.value, 10);
+
+            // флаги
+            let isMedical = medicalSelect.value === 'yes';
+            let isBio = bioSelect.value === 'yes';
+            let rknDelayed = true; // по умолчанию да (checked)
+            for (let radio of rknRadios) {
+                if (radio.checked) {
+                    rknDelayed = (radio.value === 'yes');
+                    break;
+                }
+            }
+
+            // ---- 1. Штрафы по 420-ФЗ (2026) ----
+            let fine = 0;
+            // ч.16: спецкатегории (медицина) при >100 тыс субъектов
+            if (isMedical && records >= 100000) {
+                fine += 15; // млн
+            } else if (isMedical && records < 100000) {
+                fine += 10; // нижняя граница
+            }
+            // ч.17 биометрия (фиксированный 20 млн при любом кол-ве)
+            if (isBio) {
+                fine += 20;
+            }
+            // ч.11 несвоевременное уведомление
+            if (rknDelayed) {
+                fine += 3;
+            }
+            // если ни одного флага не сработало — минимальный штраф 3 млн за нарушение (например просто утечка ПД)
+            if (fine === 0) {
+                fine = 3; // минимальный по ч.1 (до 100 тыс записей) но у нас может быть больше, упрощаем.
+            }
+
+            // ---- 2. Расследование (форензика) и усиление защиты ----
+            // базовая стоимость форензики: 1.4 млн + доп. усилитель
+            let forensic = 1.4; // млн
+            // если записей > 500k, требуется больше работы
+            if (records > 500000) forensic += 2.0;
+            else if (records > 100000) forensic += 0.5;
+            // срочная закупка защиты (в среднем 5 млн)
+            forensic += 5.0;
+
+            // ---- 3. Оповещение (СМС + кол-центр) ----
+            let notify = (records / 1000) * 2.5 / 1000; // 2.5 руб за смс, переводим в млн
+            notify = Math.min(notify, 8.0); // кап при очень больших базах
+            if (notify < 0.3) notify = 0.3; // минимум
+            // кол-центр фикс 1 млн
+            notify = notify + 1.0;
+
+            // ---- 4. Компенсации (иски) ----
+            let claims = 0.2 + (records / 100000) * 0.15; // примерно от 0.2 до 1.7 млн
+            claims = Math.min(claims, 2.5);
+
+            // ---- 5. Удорожание долга (первый год) ----
+            // ставка +6 базисных пунктов (0.06%) от debtBillion (млрд) *10 для перевода в млн?
+            // 5 млрд * 0.0006 = 3 млн (0.06% от 5 млрд = 3 млн)
+            let debtCost = debtBillion * 1000 * 0.0006; // debtBillion млрд -> млн *0.06% = млн
+            debtCost = Math.round(debtCost * 10) / 10;
+
+            // ---- 6. Потеря эффективности (сотрудники) ----
+            let efficiency = 1.5 + (records / 300000) * 1.0;
+            efficiency = Math.min(efficiency, 4.0);
+
+            // совокупный эффект (прямые + непрямые) — сумма 1-6 (все млн)
+            let total = fine + forensic + notify + claims + debtCost + efficiency;
+
+            // риск = total * (prob / 100)
+            let risk = total * (prob / 100);
+
+            // Обновить текст
+            fineEl.innerText = formatMoney(fine);
+            forensicEl.innerText = formatMoney(forensic);
+            notifEl.innerText = formatMoney(notify);
+            claimsEl.innerText = formatMoney(claims);
+            debtCostEl.innerText = formatMoney(debtCost);
+            efficiencyEl.innerText = formatMoney(efficiency);
+            totalImpactEl.innerHTML = total.toFixed(1) + ' <span>млн ₽</span>';
+            riskValueEl.innerText = risk.toFixed(1) + ' млн ₽';
+
+            // полоска риска (max шкала до 150 млн для визуализации)
+            let riskPercent = Math.min(100, (risk / 70) * 100); // при risk=70 млн ~100%
+            if (risk > 70) riskPercent = 100;
+            riskBarEl.style.width = riskPercent + '%';
+
+            // контекстное сообщение
+            let ctx = '';
+            if (isMedical && isBio) ctx = '🏥 Медицина + биометрия. ';
+            else if (isMedical) ctx = '🏥 Медицинские данные (спецкатегория). ';
+            else if (isBio) ctx = '📸 Биометрия присутствует. ';
+            else ctx = '📄 Персональные данные (общая категория). ';
+
+            if (records >= 500000) ctx += 'Очень крупная утечка. ';
+            else if (records >= 100000) ctx += 'Крупная утечка (>100 тыс). ';
+            ctx += `Штрафы: ${fine.toFixed(1)} млн, удорожание долга ${debtCost.toFixed(1)} млн/год.`;
+            contextMsg.innerText = ctx;
+
+            // обновить текстовые метки слайдеров
+            recordsSpan.innerText = records.toLocaleString('ru-RU');
+            debtSpan.innerText = debtBillion.toFixed(1);
+            probSpan.innerText = prob + '%';
+        }
+
+        // слушатели событий
+        recordsSlider.addEventListener('input', recalculate);
+        debtSlider.addEventListener('input', recalculate);
+        probSlider.addEventListener('input', recalculate);
+        medicalSelect.addEventListener('change', recalculate);
+        bioSelect.addEventListener('change', recalculate);
+        for (let radio of rknRadios) {
+            radio.addEventListener('change', recalculate);
+        }
+
+        // сброс к базовому сценарию (медицина 200k, долг 5 млрд, вероятность 30%, мед+био, задержка да)
+        resetBtn.addEventListener('click', function() {
+            recordsSlider.value = 200000;
+            debtSlider.value = 5.0;
+            probSlider.value = 30;
+            medicalSelect.value = 'yes';
+            bioSelect.value = 'yes';
+            // установить radio "Да, опоздали"
+            for (let radio of rknRadios) {
+                if (radio.value === 'yes') radio.checked = true;
+            }
+            recalculate();
+        });
+
+        // первый вызов
+        recalculate();
+    })();
+</script>
+</body>
+</html>
